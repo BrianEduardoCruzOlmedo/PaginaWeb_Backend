@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="ControladorMCApis/ControladorMCApis.csproj">
+    <BuildDependency Project="PaginaWeb_Backend/PaginaWeb_Backend.csproj" />
+  </Project>
+  <Project Path="PaginaWeb_Backend/PaginaWeb_Backend.csproj" />
+</Solution>
