@@ -1,4 +1,6 @@
-﻿@inherits LayoutComponentBase
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@inherits LayoutComponentBase
+@inject NavigationManager NavManager
 
 <div class="page">
     <div class="sidebar">
@@ -7,8 +9,26 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+                 <AuthorizeView>
+                                <Authorized>
+                    @{
+                        var email = context.User.FindFirst("preferred_username")?.Value??
+                        context.User.Identity?.Name ;
+                        var name = context.User.FindFirst("name")?.Value;
+                       
+                    }
+                    <p>Bienvenido: <strong>@name</strong>  </p>
+                    <p>Email: @email</p>
+                        <AntiforgeryToken />
+                        <button type="submit" @onclick="CerrarSesion" class="btn btn-danger">
+                            Cerrar Sesión
+                        </button>
+                   
+                </Authorized>
+                <NotAuthorized>
+
+                </NotAuthorized>
+            </AuthorizeView>        </div>
 
         <article class="content px-4">
             @Body
@@ -21,3 +41,9 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+@code {
+    private async Task CerrarSesion()
+    {
+        NavManager.NavigateTo("Logout", forceLoad: true);
+    }
+}

@@ -1,0 +1,190 @@
+﻿@using PaginaWeb_Backend.Modelo 
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@code {
+    private List<Categoria> categorias = new List<Categoria>();
+    private Categoria categoria = new Categoria();
+    public bool isChange = false;
+    public string respuesta = "";
+    private async Task ObtenerDatos()
+    {
+        try
+        {
+            categorias = await Http.GetFromJsonAsync<List<Categoria>>("api/Categorias");
+        }
+        catch (HttpRequestException ex)
+        {
+            // Error de conexión
+            Console.WriteLine($"Error de conexión: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error inesperado: {ex.Message}");
+        }
+    }
+    private async Task Guardar(int? id)
+    {
+        try
+        {
+            var response = new HttpResponseMessage();
+            if (id == null || id==0)
+            {
+                response = await Http.PostAsJsonAsync("api/Categorias", categoria);
+            }
+            else
+            {
+                response = await Http.PutAsJsonAsync($"api/Categorias/{id}", categoria);
+            }
+
+
+            if (response.IsSuccessStatusCode)
+            {
+                // Éxito: Puedes redirigir o mostrar un mensaje
+                respuesta = $"Categoria {(id != null ? "modificada" : "creada")} con éxito";
+            }
+            else
+            {
+                // Manejo de errores
+                respuesta = $"Error al {(id != null ? "modificar" : "crear")}";
+
+            }
+            await ObtenerDatos();
+
+        }
+        catch (HttpRequestException ex)
+        {
+            // Error de conexión
+            Console.WriteLine($"Error de conexión: {ex.Message}");
+            respuesta = "Error al crear";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error inesperado: {ex.Message}");
+            respuesta = "Error al crear";
+        }
+        finally
+        {
+            isChange = true;
+            await JS.InvokeVoidAsync("showToast", "RespuestaCategoria");
+        }
+    }
+    private async Task Eliminar(int id)
+    {
+        try
+        {
+            var response = await Http.DeleteAsync($"api/Categorias/{id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                // Éxito: Puedes redirigir o mostrar un mensaje
+                respuesta = "Categoria eliminada con éxito";
+            }
+            else
+            {
+                respuesta = "Error al eliminar";
+            }
+            await ObtenerDatos();
+        }
+        catch (HttpRequestException ex)
+        {
+            // Error de conexión
+            Console.WriteLine($"Error de conexión: {ex.Message}");
+            respuesta = "Error al eliminar";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error inesperado: {ex.Message}");
+            respuesta = "Error al eliminar";
+        }
+        finally
+        {
+            isChange = true;
+            await JS.InvokeVoidAsync("showToast", "RespuestaCategoria");
+        }
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        await ObtenerDatos();
+    }
+    public async Task AlCambiar()
+    {
+        if (categoria.Id != 0)
+        {
+            categoria = categorias.FirstOrDefault(c => c.Id == categoria.Id) ?? new Categoria();
+        }
+        else
+        {
+            categoria = new Categoria();
+        }
+        StateHasChanged();
+    }
+}
+<div class="btn-toolbar mb-2 mb-md-0">
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#CreateLibro">
+        <i class="bi bi-plus-lg"></i> Nuevo Categoria
+    </button>
+</div>
+<div class="modal fade" id="CreateLibro" tabindex="-1" aria-labelledby="CreateLibroLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="CreateLibroLabel">Categoria</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <EditForm Model="@categoria" >
+                    <div class="mb-3">
+                        <InputSelect @bind-Value="categoria.Id" Placeholder="Nombre" 
+                                     @bind-Value:after="AlCambiar">
+                            <option selected="selected" value="0">Nuevo</option>
+                            @foreach (var cate in categorias)
+                            {
+                                <option value="@cate.Id" >@cate.Nombre</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="mb-3">
+                        <InputText @bind-Value="categoria.Nombre" Placeholder="Nombre" />
+                    </div>
+                    <div class="mb-3">
+                        <InputDate @bind-Value="categoria.Actualizacion" Placeholder="ISBN" />
+                    </div>
+                   
+                    <div class="mb-3">
+                        <button @onclick="() => Guardar(categoria.Id)" data-bs-dismiss="modal">Guardar</button>
+                        <button @onclick="() => Eliminar(categoria.Id)" data-bs-dismiss="modal">Eliminar</button>
+
+                    </div>
+                </EditForm>
+            </div>
+            @* <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary">Save changes</button>
+            </div> *@
+        </div>
+    </div>
+</div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="RespuestaCategoria" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="toast-header">
+      <img src="..." class="rounded me-2" alt="...">
+      <strong class="me-auto">Respuesta</strong>
+    
+      <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+    <div class="toast-body">
+            @respuesta
+    </div>
+  </div>
+</div>
+<script>
+    window.showToast = (elementId) => {
+        const toastElement = document.getElementById(elementId);
+        if (toastElement) {
+            const toastBootstrap = bootstrap.Toast.getOrCreateInstance(toastElement);
+            toastBootstrap.show();
+        }
+    };
+   
+</script>

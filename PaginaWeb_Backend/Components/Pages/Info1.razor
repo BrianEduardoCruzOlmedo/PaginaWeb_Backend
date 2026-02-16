@@ -2,14 +2,18 @@
 @inject HttpClient Http
 
 @code {
-    private long N_Libros = 0;
+    public long N_Libros = 0;
+    public long N_PrestamosA = 0;
+    public long N_UsuariosM = 0;
 
     private async Task ObtenerDatos()
     {
         // "api/categorias" debe coincidir con la ruta de tu controlador
         try
         {
-             N_Libros = await Http.GetFromJsonAsync<long>("api/Libroes/Cantidad");
+            N_Libros = await Http.GetFromJsonAsync<long>("api/Libroes/Cantidad");
+            N_PrestamosA = (await Http.GetFromJsonAsync<List<Prestamo>>("api/Prestamoes/CantidadActivos")).Count();
+            N_UsuariosM = (await Http.GetFromJsonAsync<List<Usuario>>("api/Usuarios/CantidadUserMorosos")).Count();
 
            
         }
@@ -28,30 +32,37 @@
         await ObtenerDatos();
     }
 }
-
-
-<div class="row row-cols-1 row-cols-md-3 g-4 mb-4">
-    <div class="col">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted uppercase small fw-bold">Libros Totales</h6>
-                <p class="card-text h2 mb-0">@N_Libros</p>
+<div class="container text-center">
+    <div class="row">
+        <div class="col">
+            <div class="card" style="width: 18rem;">
+                <div class="card-body">
+                    <h5 class="card-title">Numero de Libros</h5>
+                    <p class="card-text">@N_Libros </p>
+                    
+                </div>
             </div>
         </div>
-    </div>
-    <div class="col">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted uppercase small fw-bold">Préstamos Activos</h6>
-                <p class="card-text h2 mb-0">128</p>
+        <div class="col">
+            <div class="col">
+                <div class="card" style="width: 18rem;">
+                    <div class="card-body">
+                        <h5 class="card-title">Prestamos Activos</h5>
+                        <p class="card-text">@N_PrestamosA </p>
+
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="col">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-body">
-                <h6 class="card-subtitle mb-2 text-muted uppercase small fw-bold">Usuarios Morosos</h6>
-                <p class="card-text h2 mb-0 text-danger">12</p>
+        <div class="col">
+            <div class="col">
+                <div class="card" style="width: 18rem;">
+                    <div class="card-body">
+                        <h5 class="card-title">Numero de Usuarios Morosos</h5>
+                        <p class="card-text">@N_UsuariosM </p>
+
+                    </div>
+                </div>
             </div>
         </div>
     </div>

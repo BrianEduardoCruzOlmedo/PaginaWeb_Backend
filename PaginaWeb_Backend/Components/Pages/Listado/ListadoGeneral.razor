@@ -1,0 +1,65 @@
+﻿@using PaginaWeb_Backend.Modelo
+@inject HttpClient Http
+@typeparam TItem
+
+@code {
+    [Parameter]
+    public List<TItem>? list { get; set; } = new();
+
+   
+}
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0">Listados Reciente</h5>
+    </div>
+    @if (list == null)
+    {
+        <div class="d-flex align-items-center">
+            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+            <span>Cargando datos...</span>
+        </div>
+    }
+    else if (!list.Any())
+    {
+        <p class="text-muted mb-0">No se encontraron registros.</p>
+    }
+    else
+    {
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        @{
+                            var tipo = typeof(TItem);
+                            var propiedades = tipo.GetProperties();
+                            var nombresColumnas = propiedades.Select(p => p.Name).ToList();
+                        }
+                        <tr>
+                            @foreach (var nombre in nombresColumnas)
+                            {
+                                <th>@nombre</th>
+                            }
+                            
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var Prestamo in list)
+                        {
+                            <tr>
+                                @{
+                                    foreach (var propiedad in propiedades)
+                                    {
+                                        var valor = propiedad.GetValue(Prestamo)?.ToString() ?? "";
+                                        <td>@valor</td>;
+                                    }
+                                }
+                                
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,59 @@
+﻿@page "/vprestamo"
+@using PaginaWeb_Backend.Components.Pages.Crud
+@using PaginaWeb_Backend.Components.Pages.Listado
+@using PaginaWeb_Backend.Modelo
+
+@inject HttpClient Http
+@inject IHttpContextAccessor context
+@{
+    var email = context.HttpContext.User.FindFirst("preferred_username")?.Value ??
+    context.HttpContext.User.Identity?.Name??"";
+    var name = context.HttpContext.User.FindFirst("name")?.Value;
+
+}
+
+<PageTitle>Prestamos</PageTitle>
+@if (!email.Contains("L22260041"))
+{
+    <main class="  ">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+            <h1 class="h2">Panel de Prestamos</h1>
+            <Modal_Prestamo></Modal_Prestamo>
+        </div>
+
+        <ListadoGeneral list="@prestamos"></ListadoGeneral>
+
+
+    </main>
+}else
+{
+    <p>Sin Autorizacion</p>
+}
+
+@code {
+    private List<Prestamo> prestamos = new List<Prestamo>();
+
+
+    private string raiz = "api/Prestamoes";
+
+    private async Task ObtenerDatos()
+    {
+        try
+        {
+            prestamos = await Http.GetFromJsonAsync<List<Prestamo>>(raiz);
+        }
+        catch (HttpRequestException ex)
+        {
+            // Error de conexión
+            Console.WriteLine($"Error de conexión: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error inesperado: {ex.Message}");
+        }
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        await ObtenerDatos();
+    }
+}

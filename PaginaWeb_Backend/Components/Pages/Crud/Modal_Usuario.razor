@@ -1,20 +1,18 @@
-﻿@using PaginaWeb_Backend.Modelo 
+﻿@using PaginaWeb_Backend.Modelo
 @inject HttpClient Http
 @inject IJSRuntime JS
 
 @code {
-    private List<Categoria> categorias = new List<Categoria>();
-    private Categoria categoria = new Categoria();
+    private List<Usuario> usuarios = new List<Usuario>();
+    private Usuario usuario = new Usuario();
     public bool isChange = false;
     public string respuesta = "";
+    private string raiz = "api/Usuarios";
     private async Task ObtenerDatos()
     {
-        // "api/categorias" debe coincidir con la ruta de tu controlador
         try
         {
-            categorias = await Http.GetFromJsonAsync<List<Categoria>>("api/Categorias");
-
-
+            usuarios = await Http.GetFromJsonAsync<List<Usuario>>(raiz);
         }
         catch (HttpRequestException ex)
         {
@@ -26,32 +24,30 @@
             Console.WriteLine($"Error inesperado: {ex.Message}");
         }
     }
-    private async Task GuardarLibro(int? id)
+    private async Task Guardar(long? id)
     {
-        // "api/categorias" debe coincidir con la ruta de tu controlador
         try
         {
             var response = new HttpResponseMessage();
-            if (id == null || id==0)
+            if (id == null || id == 0)
             {
-                response = await Http.PostAsJsonAsync("api/Categorias", categoria);
+                response = await Http.PostAsJsonAsync(raiz, usuario);
             }
             else
             {
-                response = await Http.PutAsJsonAsync($"api/Categorias/{id}", categoria);
-
+                response = await Http.PutAsJsonAsync($"{raiz}/{id}", usuario);
             }
 
 
             if (response.IsSuccessStatusCode)
             {
                 // Éxito: Puedes redirigir o mostrar un mensaje
-                respuesta = $"Categoria {(id != null ? "modificada" : "creada")} con éxito";
+                respuesta = $"Usuario {(id != null ? "modificada" : "creada")} con éxito";
             }
             else
             {
                 // Manejo de errores
-                respuesta = $"Error al {(id != null ? "modificar" : "crear")}";
+                respuesta = $"Error al {(id != null ? "modificar" : "crear")} {response.StatusCode}";
 
             }
             await ObtenerDatos();
@@ -71,20 +67,19 @@
         finally
         {
             isChange = true;
-            await JS.InvokeVoidAsync("showToast", "RespuestaCategoria");
+            await JS.InvokeVoidAsync("showToast", "Respuesta");
         }
     }
-    private async Task Eliminar(int id)
+    private async Task Eliminar(long id)
     {
-        // "api/categorias" debe coincidir con la ruta de tu controlador
         try
         {
-            var response = await Http.DeleteAsync($"api/Categorias/{id}");
+            var response = await Http.DeleteAsync($"{raiz}/{id}");
 
             if (response.IsSuccessStatusCode)
             {
                 // Éxito: Puedes redirigir o mostrar un mensaje
-                respuesta = "Categoria eliminada con éxito";
+                respuesta = "Usuario eliminada con éxito";
             }
             else
             {
@@ -106,12 +101,24 @@
         finally
         {
             isChange = true;
-            await JS.InvokeVoidAsync("showToast", "RespuestaCategoria");
+            await JS.InvokeVoidAsync("showToast", "Respuesta");
         }
     }
     protected override async Task OnInitializedAsync()
     {
         await ObtenerDatos();
+    }
+    public async Task AlCambiar()
+    {
+        if (usuario.Id != 0)
+        {
+            usuario = usuarios.FirstOrDefault(c => c.Id == usuario.Id) ?? new();
+        }
+        else
+        {
+            usuario = new();
+        }
+        StateHasChanged();
     }
 }
 <div class="btn-toolbar mb-2 mb-md-0">
@@ -123,30 +130,38 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h1 class="modal-title fs-5" id="CreateLibroLabel">Agregar nuevo Libro</h1>
+                <h1 class="modal-title fs-5" id="CreateLibroLabel">Usuario</h1>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <EditForm Model="@categoria" >
+                <EditForm Model="@usuario">
                     <div class="mb-3">
-                        <InputSelect @bind-Value="categoria.Id" Placeholder="Nombre"  >
-                            <option selected="selected" >Nuevo</option>
-                            @foreach (var categoria in categorias)
+                        <InputSelect @bind-Value="usuario.Id" Placeholder="Usuarios"
+                                     @bind-Value:after="AlCambiar">
+                            <option selected="selected" value="0">Nuevo</option>
+
+                            @foreach (var user in usuarios)
                             {
-                                <option value="@categoria.Id">@categoria.Nombre</option>
+                                <option value="@((long)user.Id)">@user.Nombre</option>
                             }
                         </InputSelect>
                     </div>
+                    
                     <div class="mb-3">
-                        <InputText @bind-Value="categoria.Nombre" Placeholder="Nombre" />
+                        <InputText @bind-Value="usuario.Nombre" Placeholder="Nombre" />
                     </div>
                     <div class="mb-3">
-                        <InputDate @bind-Value="categoria.Actualizacion" Placeholder="ISBN" />
+                        <InputText @bind-Value="usuario.Correo" Placeholder="Correo" />
                     </div>
-                   
                     <div class="mb-3">
-                        <button @onclick="() => GuardarLibro(categoria.Id)" data-bs-dismiss="modal">Guardar</button>
-                        <button @onclick="() => Eliminar(categoria.Id)" data-bs-dismiss="modal">Eliminar</button>
+                        <InputText @bind-Value="usuario.Telefono" Placeholder="Telefono" />
+                    </div>
+                    <div class="mb-3">
+                        <InputCheckbox @bind-Value="usuario.EstaActivo" Placeholder="Estado" />
+                    </div>
+                    <div class="mb-3">
+                        <button @onclick="() => Guardar(usuario.Id)" data-bs-dismiss="modal">Guardar</button>
+                        <button @onclick="() => Eliminar(usuario.Id)" data-bs-dismiss="modal">Eliminar</button>
 
                     </div>
                 </EditForm>
@@ -159,17 +174,17 @@
     </div>
 </div>
 <div class="toast-container position-fixed bottom-0 end-0 p-3">
-  <div id="RespuestaCategoria" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-    <div class="toast-header">
-      <img src="..." class="rounded me-2" alt="...">
-      <strong class="me-auto">Respuesta</strong>
-    
-      <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
-    </div>
-    <div class="toast-body">
+    <div id="Respuesta" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header">
+            <img src="..." class="rounded me-2" alt="...">
+            <strong class="me-auto">Respuesta</strong>
+
+            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body">
             @respuesta
+        </div>
     </div>
-  </div>
 </div>
 <script>
     window.showToast = (elementId) => {
@@ -179,5 +194,5 @@
             toastBootstrap.show();
         }
     };
-   
+
 </script>

@@ -88,12 +88,20 @@ namespace ControladorMCApis.Controllers
         // POST: api/Libroes Crear
         // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<Libro>> PostLibro(Libro libro)
+        public async Task<ActionResult<string>> PostLibro(Libro libro)
         {
-            _context.Libros.Add(libro);
-            await _context.SaveChangesAsync();
+            try
+            {
+                _context.Libros.Add(libro);
+                await _context.SaveChangesAsync();
 
-            return CreatedAtAction("GetLibro", new { id = libro.Id }, libro);
+                return Ok("Creado");
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            
         }
 
         // DELETE: api/Libroes/5 Eliminar

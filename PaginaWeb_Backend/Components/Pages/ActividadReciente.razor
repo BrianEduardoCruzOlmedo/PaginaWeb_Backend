@@ -1,0 +1,76 @@
+﻿@using PaginaWeb_Backend.Modelo
+@inject HttpClient Http
+
+@code {
+    List<(string Usuario, string Libro, string FechaPrestamo, string Estado)> prestamosRecientes = new ();
+
+    private async Task ObtenerDatos1()
+    {
+        try
+        {
+            var libros = await Http.GetFromJsonAsync<List<Libro>>("api/Libroes");
+            var prestamos = await Http.GetFromJsonAsync<List<Prestamo>>("api/Prestamoes");
+            var usuarios = await Http.GetFromJsonAsync<List<Usuario>>("api/Usuarios");
+
+            prestamosRecientes = prestamos.OrderByDescending(p => p.FechaSalida)
+                .Where(p => p.FechaSalida >= DateTime.Now.AddDays(-7))
+                .Select(p => (
+                    Usuario : usuarios.FirstOrDefault(u => u.Id == p.Id_Usuario)?.Nombre ?? "Desconocido",
+                    Libro : libros.FirstOrDefault(l => l.Id == p.Id_Libro)?.Nombre ?? "Desconocido",
+                    FechaPrestamo : p.FechaSalida.ToString(),
+
+                    Estado : p.FechaEntregaReal == null ? 
+                        (DateTime.Now < p.FechaEntregaEsperada ? 
+                            "Pendiente" : "Pendiente Con Retraso") : 
+                        (p.FechaEntregaReal < p.FechaEntregaEsperada ?
+                            "Devuelto" : "Devuelto con Retardo")
+                            )
+                )
+                .ToList();
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Error de conexión: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error inesperado: {ex.Message}");
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ObtenerDatos1();
+    }
+}
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0">Actividad Reciente</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Libro</th>
+                        <th>Usuario</th>
+                        <th>Fecha</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var Prestamo in prestamosRecientes)
+                    {
+                        <tr>
+                            <td>@Prestamo.Libro</td>
+                            <td>@Prestamo.Usuario</td>
+                            <td>@Prestamo.FechaPrestamo</td>
+                            <td>@Prestamo.Estado</td>
+                        </tr>
+                    }
+                    
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

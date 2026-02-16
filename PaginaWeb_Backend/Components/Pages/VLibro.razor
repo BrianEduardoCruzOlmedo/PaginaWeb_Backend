@@ -1,0 +1,58 @@
+﻿@page "/vlibro"
+@using PaginaWeb_Backend.Components.Pages.Crud
+@using PaginaWeb_Backend.Components.Pages.Listado
+@using PaginaWeb_Backend.Modelo
+
+@inject HttpClient Http
+@inject HttpClient Http
+@inject IHttpContextAccessor context
+@{
+    var email = context.HttpContext.User.FindFirst("preferred_username")?.Value ??
+    context.HttpContext.User.Identity?.Name ?? "";
+    var name = context.HttpContext.User.FindFirst("name")?.Value;
+
+}
+<PageTitle>Libro</PageTitle>
+        
+<main class="  ">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">Panel de Libros</h1>
+        @if (email.Contains("L22260041"))
+        {
+        <Modal_Libro></Modal_Libro>
+        }
+       
+    </div>
+
+    <ListadoGeneral list="@libros"></ListadoGeneral>
+
+           
+</main>
+@code{
+    private List<Libro> libros = new List<Libro>();
+
+
+    private string raiz = "api/Libroes";
+
+    private async Task ObtenerDatos()
+    {
+        try
+        {
+            libros = await Http.GetFromJsonAsync<List<Libro>>(raiz);
+          
+        }
+        catch (HttpRequestException ex)
+        {
+            // Error de conexión
+            Console.WriteLine($"Error de conexión: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error inesperado: {ex.Message}");
+        }
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        await ObtenerDatos();
+    }
+}

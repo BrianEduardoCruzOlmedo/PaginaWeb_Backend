@@ -1,0 +1,218 @@
+﻿@using PaginaWeb_Backend.Modelo
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@code {
+    private List<Libro> libros = new List<Libro>();
+    private List<Usuario> usuarios = new List<Usuario>();
+    private List<Prestamo> prestamos = new List<Prestamo>();
+    private Prestamo prestamo = new Prestamo();
+    public bool isChange = false;
+    public string respuesta = "";
+    private string raiz = "api/Prestamoes";
+    private async Task ObtenerDatos()
+    {
+        try
+        {
+            libros = await Http.GetFromJsonAsync<List<Libro>>("api/Libroes");
+            usuarios = await Http.GetFromJsonAsync<List<Usuario>>("api/Usuarios");
+            prestamos = await Http.GetFromJsonAsync<List<Prestamo>>(raiz);
+        }
+        catch (HttpRequestException ex)
+        {
+            // Error de conexión
+            Console.WriteLine($"Error de conexión: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error inesperado: {ex.Message}");
+        }
+    }
+    private async Task Guardar(long? id)
+    {
+        try
+        {
+            var response = new HttpResponseMessage();
+            if (id == null || id == 0)
+            {
+                response = await Http.PostAsJsonAsync(raiz, prestamo);
+            }
+            else
+            {
+                response = await Http.PutAsJsonAsync($"{raiz}/{id}", prestamo);
+            }
+
+
+            if (response.IsSuccessStatusCode)
+            {
+                // Éxito: Puedes redirigir o mostrar un mensaje
+                respuesta = $"Prestamo {(id != null ? "modificada" : "creada")} con éxito";
+            }
+            else
+            {
+                // Manejo de errores
+                respuesta = $"Error al {(id != null ? "modificar" : "crear")} {response.StatusCode}";
+
+            }
+            await ObtenerDatos();
+
+        }
+        catch (HttpRequestException ex)
+        {
+            // Error de conexión
+            Console.WriteLine($"Error de conexión: {ex.Message}");
+            respuesta = "Error al crear";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error inesperado: {ex.Message}");
+            respuesta = "Error al crear";
+        }
+        finally
+        {
+            isChange = true;
+            await JS.InvokeVoidAsync("showToast", "Respuesta");
+        }
+    }
+    private async Task Eliminar(long id)
+    {
+        try
+        {
+            var response = await Http.DeleteAsync($"{raiz}/{id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                // Éxito: Puedes redirigir o mostrar un mensaje
+                respuesta = "Prestamo eliminada con éxito";
+            }
+            else
+            {
+                respuesta = "Error al eliminar";
+            }
+            await ObtenerDatos();
+        }
+        catch (HttpRequestException ex)
+        {
+            // Error de conexión
+            Console.WriteLine($"Error de conexión: {ex.Message}");
+            respuesta = "Error al eliminar";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error inesperado: {ex.Message}");
+            respuesta = "Error al eliminar";
+        }
+        finally
+        {
+            isChange = true;
+            await JS.InvokeVoidAsync("showToast", "Respuesta");
+        }
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        await ObtenerDatos();
+    }
+    public async Task AlCambiar()
+    {
+        if (prestamo.Id != 0)
+        {
+            prestamo = prestamos.FirstOrDefault(c => c.Id == prestamo.Id) ?? new();
+        }
+        else
+        {
+            prestamo = new();
+        }
+        StateHasChanged();
+    }
+}
+<div class="btn-toolbar mb-2 mb-md-0">
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#CreateLibro">
+        <i class="bi bi-plus-lg"></i> Nuevo Registro
+    </button>
+</div>
+<div class="modal fade" id="CreateLibro" tabindex="-1" aria-labelledby="CreateLibroLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="CreateLibroLabel">Agregar nuevo Libro</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <EditForm Model="@prestamo">
+                    <div class="mb-3">
+                        <InputSelect @bind-Value="prestamo.Id" Placeholder="Nombre"
+                            @bind-Value:after="AlCambiar" >
+                            <option selected="selected" value="0">Nuevo</option>
+                            @foreach (var prest in prestamos)
+                            {
+                                <option value="@prest.Id"> </option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="mb-3">
+                        <InputSelect @bind-Value="prestamo.Id_Libro" Placeholder="Nombre">
+                            <option selected="selected">Nuevo</option>
+                            @foreach (var libro in libros)
+                            {
+                                <option value="@libro.Id">@libro.Nombre</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="mb-3">
+                        <InputSelect @bind-Value="prestamo.Id_Usuario" Placeholder="Nombre">
+                            <option selected="selected">Nuevo</option>
+                            @foreach (var usuario in usuarios)
+                            {
+                                <option value="@usuario.Id">@usuario.Nombre|</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="mb-3">
+                        <InputDate @bind-Value="prestamo.FechaSalida" Placeholder="ISBN" />
+                    </div>
+                    <div class="mb-3">
+                        <InputDate @bind-Value="prestamo.FechaEntregaReal" Placeholder="ISBN" />
+                    </div>
+                    <div class="mb-3">
+                        <InputDate @bind-Value="prestamo.FechaEntregaEsperada" Placeholder="ISBN" />
+                    </div>
+                    <div class="mb-3">
+                        <InputText @bind-Value="prestamo.Observaciones" Placeholder="ISBN" />
+                    </div>
+                    <div class="mb-3">
+                        <button @onclick="() => Guardar(prestamo.Id)" data-bs-dismiss="modal">Guardar</button>
+                        <button @onclick="() => Eliminar(prestamo.Id)" data-bs-dismiss="modal">Eliminar</button>
+
+                    </div>
+                </EditForm>
+            </div>
+            @* <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary">Save changes</button>
+            </div> *@
+        </div>
+    </div>
+</div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="Respuesta" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header">
+            <img src="..." class="rounded me-2" alt="...">
+            <strong class="me-auto">Respuesta</strong>
+
+            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+        <div class="toast-body">
+            @respuesta
+        </div>
+    </div>
+</div>
+<script>
+    window.showToast = (elementId) => {
+        const toastElement = document.getElementById(elementId);
+        if (toastElement) {
+            const toastBootstrap = bootstrap.Toast.getOrCreateInstance(toastElement);
+            toastBootstrap.show();
+        }
+    };
+
+</script>

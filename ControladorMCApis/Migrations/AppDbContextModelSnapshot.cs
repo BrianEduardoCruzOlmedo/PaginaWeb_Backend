@@ -17,6 +17,62 @@ namespace ControladorMCApis.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.2");
 
+            modelBuilder.Entity("ControladorMCApis.Modelo.Prestamo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("FechaEntregaEsperada")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("FechaEntregaReal")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FechaSalida")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Id_Libro")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Id_Usuario")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Observaciones")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Prestamos");
+                });
+
+            modelBuilder.Entity("ControladorMCApis.Modelo.Usuario", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("EstaActivo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Telefono")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Usuarios");
+                });
+
             modelBuilder.Entity("PaginaWeb_Backend.Modelo.Categoria", b =>
                 {
                     b.Property<int>("Id")
